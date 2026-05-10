@@ -1,0 +1,14 @@
+[
+    {
+        "username": "user1",
+        "password": "password123",
+        "cart": {},
+        "order_history": []
+    },
+    {
+        "username": "user2",
+        "password": "password456",
+        "cart": {},
+        "order_history": []
+    }
+]
