@@ -1,17 +1,12 @@
-import json
 import uuid
-from pathlib import Path
+from database import execute_query
 
 
 class ShoppingApp:
+
     def __init__(self):
-        print("\nWelcome to the Demo Marketplace")
 
-        self.base_path = Path("data")
-
-        self.users_file = self.base_path / "users.json"
-        self.products_file = self.base_path / "products.json"
-        self.orders_file = self.base_path / "orders.json"
+        print("\nWelcome to Demo Marketplace")
 
         self.admin_username = "admin"
         self.admin_password = "admin123"
@@ -19,59 +14,101 @@ class ShoppingApp:
         self.user_sessions = {}
         self.admin_sessions = {}
 
-        self.categories = [
-            "Boots",
-            "Coats",
-            "Jackets",
-            "Caps"
-        ]
+    # ---------- USER LOGIN ---------- #
 
-    # ---------------- FILE HANDLING ---------------- #
+    def user_login(
+        self,
+        username,
+        password
+    ):
 
-    def load_json(self, file_path):
-        with open(file_path, "r") as file:
-            return json.load(file)
+        query = """
+        SELECT * FROM users
+        WHERE username=%s
+        AND password=%s
+        """
 
-    def save_json(self, file_path, data):
-        with open(file_path, "w") as file:
-            json.dump(data, file, indent=4)
+        values = (
+            username,
+            password
+        )
 
-    # ---------------- LOGIN ---------------- #
+        result = execute_query(
+            query,
+            values
+        )
 
-    def user_login(self, username, password):
-        users = self.load_json(self.users_file)
+        if result:
 
-        for user in users:
-            if (
-                user["username"] == username
-                and user["password"] == password
-            ):
-                session_id = str(uuid.uuid4())
-                self.user_sessions[session_id] = username
-                return session_id
+            session_id = str(
+                uuid.uuid4()
+            )
 
-        return None
+            self.user_sessions[
+                session_id
+            ] = username
 
-    def admin_login(self, username, password):
-        if (
-            username == self.admin_username
-            and password == self.admin_password
-        ):
-            session_id = str(uuid.uuid4())
-            self.admin_sessions[session_id] = username
             return session_id
 
         return None
 
-    # ---------------- PRODUCTS ---------------- #
+    # ---------- ADMIN LOGIN ---------- #
 
-    def display_products(self):
-        products = self.load_json(self.products_file)
+    def admin_login(
+        self,
+        username,
+        password
+    ):
 
-        print("\nAvailable Products:")
+        if (
+            username ==
+            self.admin_username
+            and
+            password ==
+            self.admin_password
+        ):
+
+            session_id = str(
+                uuid.uuid4()
+            )
+
+            self.admin_sessions[
+                session_id
+            ] = username
+
+            return session_id
+
+        return None
+
+    # ---------- PRODUCTS ---------- #
+
+    def display_products(
+        self
+    ):
+
+        query = """
+        SELECT * FROM products
+        """
+
+        products = execute_query(
+            query
+        )
+
+        print(
+            "\nAvailable Products"
+        )
         print("-" * 50)
 
+        if not products:
+
+            print(
+                "No products found."
+            )
+
+            return
+
         for product in products:
+
             print(
                 f"ID: {product['id']} | "
                 f"Name: {product['name']} | "
@@ -79,135 +116,28 @@ class ShoppingApp:
                 f"Price: ₹{product['price']}"
             )
 
-    def search_product(self, keyword):
-        products = self.load_json(self.products_file)
+    def search_product(
+        self,
+        keyword
+    ):
 
-        results = []
+        query = """
+        SELECT * FROM products
+        WHERE name LIKE %s
+        """
 
-        for product in products:
-            if keyword.lower() in product["name"].lower():
-                results.append(product)
-
-        return results
-
-    # ---------------- CART ---------------- #
-
-    def add_to_cart(self, session_id, product_id, quantity=1):
-
-        if session_id not in self.user_sessions:
-            return "User not logged in."
-
-        username = self.user_sessions[session_id]
-
-        users = self.load_json(self.users_file)
-
-        for user in users:
-            if user["username"] == username:
-                cart = user["cart"]
-
-                product_id = str(product_id)
-
-                if product_id in cart:
-                    cart[product_id] += quantity
-                else:
-                    cart[product_id] = quantity
-
-        self.save_json(self.users_file, users)
-
-        return "Product added successfully."
-
-    def view_cart(self, session_id):
-
-        if session_id not in self.user_sessions:
-            return "User not logged in."
-
-        username = self.user_sessions[session_id]
-
-        users = self.load_json(self.users_file)
-
-        for user in users:
-            if user["username"] == username:
-                return user["cart"]
-
-        return {}
-
-    def remove_from_cart(self, session_id, product_id):
-
-        if session_id not in self.user_sessions:
-            return "User not logged in."
-
-        username = self.user_sessions[session_id]
-
-        users = self.load_json(self.users_file)
-
-        for user in users:
-            if user["username"] == username:
-                cart = user["cart"]
-
-                product_id = str(product_id)
-
-                if product_id in cart:
-                    del cart[product_id]
-                    self.save_json(self.users_file, users)
-                    return "Product removed."
-
-        return "Product not found."
-
-    # ---------------- CHECKOUT ---------------- #
-
-    def checkout(self, session_id, payment_option):
-
-        if session_id not in self.user_sessions:
-            return "User not logged in."
-
-        username = self.user_sessions[session_id]
-
-        users = self.load_json(self.users_file)
-        products = self.load_json(self.products_file)
-        orders = self.load_json(self.orders_file)
-
-        total_amount = 0
-        user_cart = {}
-
-        for user in users:
-            if user["username"] == username:
-                user_cart = user["cart"]
-
-        for product_id, quantity in user_cart.items():
-            for product in products:
-                if product["id"] == int(product_id):
-                    total_amount += (
-                        product["price"] * quantity
-                    )
-
-        if total_amount == 0:
-            return "Cart is empty."
-
-        order = {
-            "username": username,
-            "cart": user_cart,
-            "total_amount": total_amount,
-            "payment_method": payment_option
-        }
-
-        orders.append(order)
-
-        self.save_json(self.orders_file, orders)
-
-        for user in users:
-            if user["username"] == username:
-                user["order_history"].append(order)
-                user["cart"] = {}
-
-        self.save_json(self.users_file, users)
-
-        return (
-            f"Order placed successfully! "
-            f"Payment: {payment_option} "
-            f"| Total: ₹{total_amount}"
+        value = (
+            "%" +
+            keyword +
+            "%",
         )
 
-    # ---------------- ADMIN ---------------- #
+        return execute_query(
+            query,
+            value
+        )
+
+    # ---------- ADMIN PRODUCT ---------- #
 
     def add_product(
         self,
@@ -217,76 +147,173 @@ class ShoppingApp:
         price
     ):
 
-        if session_id not in self.admin_sessions:
-            return "Unauthorized access."
+        if (
+            session_id
+            not in
+            self.admin_sessions
+        ):
 
-        products = self.load_json(self.products_file)
+            return (
+                "Unauthorized access."
+            )
 
-        new_id = max(
-            [product["id"] for product in products],
-            default=0
-        ) + 1
+        query = """
+        INSERT INTO products
+        (name, category, price)
+        VALUES (%s, %s, %s)
+        """
 
-        new_product = {
-            "id": new_id,
-            "name": name,
-            "category": category,
-            "price": price
-        }
-
-        products.append(new_product)
-
-        self.save_json(self.products_file, products)
-
-        return "Product added successfully."
-
-    def remove_product(self, session_id, product_id):
-
-        if session_id not in self.admin_sessions:
-            return "Unauthorized access."
-
-        products = self.load_json(self.products_file)
-
-        updated_products = [
-            product
-            for product in products
-            if product["id"] != product_id
-        ]
-
-        self.save_json(
-            self.products_file,
-            updated_products
+        values = (
+            name,
+            category,
+            price
         )
 
-        return "Product removed successfully."
+        execute_query(
+            query,
+            values
+        )
 
-    def add_category(
+        return (
+            "Product added successfully."
+        )
+
+    def remove_product(
         self,
         session_id,
-        category
+        product_id
     ):
 
-        if session_id not in self.admin_sessions:
-            return "Unauthorized access."
+        if (
+            session_id
+            not in
+            self.admin_sessions
+        ):
 
-        self.categories.append(category)
+            return (
+                "Unauthorized access."
+            )
 
-        return "Category added."
+        query = """
+        DELETE FROM products
+        WHERE id=%s
+        """
 
-    def view_order_history(
+        execute_query(
+            query,
+            (product_id,)
+        )
+
+        return (
+            "Product removed successfully."
+        )
+
+    # ---------- CART ---------- #
+
+    def add_to_cart(
+        self,
+        session_id,
+        product_id,
+        quantity
+    ):
+
+        if (
+            session_id
+            not in
+            self.user_sessions
+        ):
+
+            return (
+                "User not logged in."
+            )
+
+        username = (
+            self.user_sessions[
+                session_id
+            ]
+        )
+
+        query = """
+        INSERT INTO cart
+        (username,
+        product_id,
+        quantity)
+        VALUES
+        (%s, %s, %s)
+        """
+
+        values = (
+            username,
+            product_id,
+            quantity
+        )
+
+        execute_query(
+            query,
+            values
+        )
+
+        return (
+            "Product added to cart."
+        )
+
+    def view_cart(
         self,
         session_id
     ):
 
-        if session_id not in self.user_sessions:
-            return "User not logged in."
+        if (
+            session_id
+            not in
+            self.user_sessions
+        ):
 
-        username = self.user_sessions[session_id]
+            return []
 
-        users = self.load_json(self.users_file)
+        username = (
+            self.user_sessions[
+                session_id
+            ]
+        )
 
-        for user in users:
-            if user["username"] == username:
-                return user["order_history"]
+        query = """
+        SELECT
+        cart.id,
+        products.name,
+        products.price,
+        cart.quantity
 
-        return []
+        FROM cart
+
+        JOIN products
+        ON cart.product_id =
+        products.id
+
+        WHERE
+        cart.username=%s
+        """
+
+        return execute_query(
+            query,
+            (username,)
+        )
+
+    def remove_from_cart(
+        self,
+        session_id,
+        cart_id
+    ):
+
+        query = """
+        DELETE FROM cart
+        WHERE id=%s
+        """
+
+        execute_query(
+            query,
+            (cart_id,)
+        )
+
+        return (
+            "Removed from cart."
+        )
