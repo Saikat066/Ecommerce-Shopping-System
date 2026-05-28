@@ -1,88 +1,116 @@
-# 🛒 Python E-Commerce Shopping System
+# 🛒 E-Commerce Shopping System
 
-A professional Python-based E-Commerce Shopping Application developed using Object-Oriented Programming (OOP), JSON data storage, authentication system, cart management, and role-based access control.
+A Python-based E-Commerce Shopping Application built with Object-Oriented Programming (OOP), MySQL database, session-based authentication, and role-based access control (User / Admin).
 
 ---
 
 ## 🚀 Features
 
 ### 👤 User Features
-- User Login Authentication
-- Product Browsing
-- Product Search
+- User Login (authenticated via MySQL `users` table)
+- Browse All Products
+- Search Products by Name
 - Add to Cart
-- Remove from Cart
 - View Cart
-- Checkout System
-- Multiple Payment Options:
-  - UPI
-  - PayPal
-  - Net Banking
-- Order History
+- Remove from Cart
 
 ### 🔐 Admin Features
-- Admin Login
+- Admin Login (hardcoded credentials)
 - Add Product
 - Remove Product
-- Add Category
-- Product Management
+- Browse All Products
 
 ---
 
 ## 🛠 Technologies Used
 
-- Python
+- Python 3
 - Object-Oriented Programming (OOP)
-- JSON File Handling
+- MySQL (via `mysql-connector-python`)
 - UUID Session Management
-- VS Code
+- `python-dotenv` for environment variable management
 - Git & GitHub
 
 ---
 
 ## 📂 Project Structure
 
-```txt
+```
 Ecommerce-Shopping-System/
-│── main.py
-│── shopping_app.py
-│── README.md
+│── main.py              # CLI menus and entry point
+│── shopping_app.py      # ShoppingApp class (core logic)
+│── database.py          # MySQL connection and query execution
+│── config.py            # DB config loaded from .env
 │── requirements.txt
 │── .gitignore
-│
-├── data/
-│   ├── users.json
-│   ├── products.json
-│   └── orders.json
-│
-├── screenshots/
-│
-└── docs/
+│── .env                 # Not committed (see setup below)
+└── logs                 # Log output (not committed)
 ```
 
-## ▶️ How to Run
+---
 
-### Clone Repository
+## ⚙️ Setup & Installation
+
+### 1. Clone Repository
 
 ```bash
 git clone <repository-url>
+cd Ecommerce-Shopping-System
 ```
 
-### Create Virtual Environment
+### 2. Create Virtual Environment
 
 ```bash
 python -m venv venv
+venv\Scripts\activate        # Windows
+source venv/bin/activate     # macOS/Linux
 ```
 
-### Activate Virtual Environment
-
-Windows:
+### 3. Install Dependencies
 
 ```bash
-venv\Scripts\activate
+pip install -r requirements.txt
 ```
 
-### Run Project
+### 4. Configure Environment Variables
+
+Create a `.env` file in the project root (this file is gitignored):
+
+```env
+DB_HOST=localhost
+DB_USER=your_mysql_username
+DB_PASSWORD=your_mysql_password
+DB_NAME=your_database_name
+```
+
+### 5. Set Up MySQL Database
+
+Run the following SQL to create the required tables:
+
+```sql
+CREATE TABLE users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(100) NOT NULL,
+    password VARCHAR(100) NOT NULL
+);
+
+CREATE TABLE products (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(200) NOT NULL,
+    category VARCHAR(100),
+    price DECIMAL(10, 2)
+);
+
+CREATE TABLE cart (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(100),
+    product_id INT,
+    quantity INT,
+    FOREIGN KEY (product_id) REFERENCES products(id)
+);
+```
+
+### 6. Run the App
 
 ```bash
 python main.py
@@ -90,39 +118,43 @@ python main.py
 
 ---
 
-## 🔑 Demo Credentials
+## 🔑 Credentials
 
 ### User Login
+Stored in the MySQL `users` table. Insert a user directly:
 
-Username:
-```txt
-user1
-```
-
-Password:
-```txt
-password123
+```sql
+INSERT INTO users (username, password) VALUES ('user1', 'password123');
 ```
 
 ### Admin Login
 
-Username:
-```txt
-admin
+```
+Username: admin
+Password: admin123
 ```
 
-Password:
-```txt
-admin123
-```
+> ⚠️ Admin credentials are currently hardcoded in `shopping_app.py`. Move them to `.env` for production use.
+
+---
+
+## 🗄️ Database Overview
+
+| Table      | Description                        |
+|------------|------------------------------------|
+| `users`    | Registered user accounts           |
+| `products` | Product catalog                    |
+| `cart`     | Active cart items per user         |
 
 ---
 
 ## 📈 Future Improvements
 
-- MySQL Database Integration
-- Flask API Development
-- Web Interface
+- Hashed passwords (bcrypt)
+- Move admin credentials to `.env`
+- Checkout and order history
+- Flask REST API
+- Web or mobile frontend
 - JWT Authentication
 - Payment Gateway Integration
 
